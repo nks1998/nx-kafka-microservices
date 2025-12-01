@@ -1,101 +1,167 @@
-# NxKafka
+# NxKafka - Microservices Event-Driven Architecture
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A NestJS + Nx monorepo that demonstrates an event-driven microservices architecture using Apache Kafka for asynchronous communication between services.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Project Overview
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/nest?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+This project consists of multiple NestJS microservices that communicate via Kafka events:
 
-## Run tasks
+- **Gateway**: HTTP API entry point that orchestrates requests to other services
+- **Notification**: Consumes Kafka events (order_created, payment_processed) and handles notifications
+- **Order Service**: (Optional) Manages order operations and publishes order_created events
+- **Payment Service**: (Optional) Processes payments and publishes payment_processed events
 
-To run the dev server for your app, use:
+## Architecture
 
+```
+┌─────────────┐
+│   Gateway   │ (HTTP)
+└──────┬──────┘
+       │
+       ├──> Kafka Topic: order_created
+       │
+       ├──> Kafka Topic: payment_processed
+       │
+       └──> Other HTTP calls
+
+┌──────────────────┐
+│  Notification    │ (Microservice)
+│  - Consumes      │
+│    order_created │
+│    payment_proc. │
+└──────────────────┘
+```
+
+## Prerequisites
+
+- Node.js >= 16
+- npm or yarn
+- Apache Kafka (running locally or remotely)
+- Docker (optional, for running Kafka)
+
+## Quick Start
+
+### 1. Install Dependencies
+
+```sh
+npm install
+```
+
+### 2. Set Up Kafka
+
+Just start Kafka:
+
+```sh
+docker-compose up -d
+```
+
+### 3. Run the Services
+
+**Gateway (HTTP Server)**:
 ```sh
 npx nx serve gateway
 ```
+Runs on `http://localhost:3000`
 
-To create a production bundle:
+**Notification (Microservice)**:
+```sh
+npx nx serve notification
+```
+Connects to Kafka and listens for events on configured topics.
+
+## Available Commands
+
+### Development
 
 ```sh
-npx nx build gateway
+# Serve gateway with hot reload
+npx nx serve gateway
+
+# Serve notification service
+npx nx serve notification
+
+# Serve order service
+npx nx serve order
+
+# Serve payment service
+npx nx serve payment
+
+# Run all services in watch mode
+npx nx run-many --target=serve --all
 ```
 
-To see all available targets to run for a project, run:
+### Visualization
 
 ```sh
-npx nx show project gateway
+# View the project dependency graph
+npx nx graph
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+## Kafka Topics & Events
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### order_created
+- **Producer**: Gateway / Order Service
+- **Consumers**: Notification Service
+- **Payload**:
+  ```json
+  {
+    "orderId": "string",
+    "product": "string",
+    "quantity": "number"
+  }
+  ```
 
-## Add new projects
+### payment_processed
+- **Producer**: Payment Service
+- **Consumers**: Notification Service
+- **Payload**:
+  ```json
+  {
+    "orderId": "string",
+    "status": "string"
+  }
+  ```
 
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
+## File Structure
 
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
-
-```sh
-npx nx g @nx/nest:app demo
+```
+.
+├── apps/
+│   ├── gateway/              # HTTP API Gateway
+│   │   └── src/
+│   │       ├── main.ts       # Entry point
+│   │       ├── app.module.ts
+│   │       └── app.controller.ts
+│   ├── notification/         # Kafka Consumer Microservice
+│   │   └── src/
+│   │       ├── main.ts       # Kafka microservice setup
+│   │       ├── app.module.ts
+│   │       └── app.controller.ts
+│   ├── order/                # Order Service Microservice
+│   │   └── src/
+│   │       ├── main.ts       # Entry point
+│   │       ├── app.module.ts
+│   │       ├── app.controller.ts
+│   │       └── app.service.ts
+│   └── payment/              # Payment Service Microservice
+│       └── src/
+│           ├── main.ts       # Entry point
+│           ├── app.module.ts
+│           ├── app.controller.ts
+│           └── app.service.ts
+├── libs/                      # Shared libraries (optional)
+├── nx.json                    # Nx workspace config
+├── package.json
+└── README.md
 ```
 
-To generate a new library, use:
+## Learning Resources
 
-```sh
-npx nx g @nx/node:lib mylib
-```
+- [NestJS Documentation](https://docs.nestjs.com)
+- [Nx Documentation](https://nx.dev)
+- [Apache Kafka](https://kafka.apache.org)
+- [NestJS Microservices](https://docs.nestjs.com/microservices/basics)
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+## License
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
-```
-
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Useful links
-
-Learn more:
-
-- [Learn more about this workspace setup](https://nx.dev/nx-api/nest?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+MIT

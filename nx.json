@@ -37,7 +37,12 @@
       "options": {
         "targetName": "test"
       },
-      "exclude": ["apps/gateway-e2e/**/*"]
+      "exclude": [
+        "apps/gateway-e2e/**/*",
+        "apps/payment-e2e/**/*",
+        "apps/order-e2e/**/*",
+        "apps/notification-e2e/**/*"
+      ]
     }
   ]
 }
